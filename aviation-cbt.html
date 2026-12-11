@@ -1,1 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>항공 CBT</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--line:#2b3955;--text:#edf3ff;--muted:#9aabc6;--accent:#79aaff;--good:#48c78e;--bad:#ff7373}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% 0%,#17294a 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:920px;margin:0 auto;padding:28px 18px 70px}
+.top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tag{font-size:12px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;color:#bcd2f8;letter-spacing:.08em}
+h1{font-size:clamp(27px,5vw,42px);line-height:1.2;margin:10px 0}
+.sub{color:var(--muted);margin:0 0 22px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+.stat,.section,.question,.result{background:rgba(18,26,45,.94);border:1px solid var(--line);border-radius:15px}
+.stat{padding:13px}
+.stat b{display:block;font-size:19px}
+.stat span{color:var(--muted);font-size:12px}
+.notice{padding:14px 16px;border:1px solid #344969;background:#101c31;border-radius:12px;color:#c9d8f0;margin:18px 0 26px}
+.section{padding:20px;margin:26px 0 14px}
+.section h2{margin:0;font-size:21px}
+.section p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.question{padding:18px;margin:12px 0}
+.qhead{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin-bottom:8px}
+.qtext{font-weight:650;font-size:16px;margin-bottom:13px}
+.choices{display:grid;gap:8px}
+label.choice{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#111a2c;transition:.15s}
+label.choice:hover{border-color:#678cc8;background:#16243b}
+input{accent-color:var(--accent);margin-top:5px}
+.choice span{flex:1}
+.choice.correct{border-color:var(--good);background:#10291f}
+.choice.wrong{border-color:var(--bad);background:#301a23}
+.explain{display:none;margin-top:12px;padding:11px 13px;border-radius:9px;background:#0d1728;color:#c8d7ef;font-size:13px}
+.submitted .explain{display:block}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px}
+.primary{background:var(--accent);color:#071225}
+.secondary{background:#202d45;color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.result{display:none;padding:20px;margin:22px 0}
+.result.show{display:block}
+.score{font-size:38px;font-weight:800}
+.result small{color:var(--muted)}
+footer{color:var(--muted);font-size:12px;margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:600px){
+.summary{grid-template-columns:repeat(2,1fr)}
+.wrap{padding:22px 12px 50px}
+.question{padding:14px}
+.qhead{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
 
+  <div class="top">
+    <span class="tag">ADVANCED</span>
+    <span class="tag">제1회 정기시험</span>
+    <span class="tag">정답 제출 전 비공개</span>
+  </div>
+
+  <h1>항공 CBT 종합평가</h1>
+  <p class="sub">Flight Operations · Air Traffic Control</p>
+
+  <div class="summary">
+    <div class="stat"><b>20</b><span>총 문항</span></div>
+    <div class="stat"><b>100점</b><span>총점</span></div>
+    <div class="stat"><b>30분</b><span>권장 시험시간</span></div>
+    <div class="stat"><b>5점</b><span>문항당 배점</span></div>
+  </div>
+
+  <div class="notice">
+    <b>응시 안내</b><br>
+    각 문항에서 가장 적절한 답 하나를 선택하세요.
+    제출 전에는 정답과 해설이 표시되지 않습니다.
+    모든 문항에 응답한 뒤 하단의 <b>답안 제출 및 채점</b>을 누르세요.
+    본 시험은 학습용이며 실제 운항·관제에서는 최신 AIP,
+    운항교범, 관할기관 절차와 관제사의 지시를 우선해야 합니다.
+  </div>
+
+  <form id="quiz">
+    <div class="section">
+      <h2>PART 1. 운항 · Flight Operations</h2>
+      <p>항공역학, 계기비행, 항법, 기상 및 운항 판단 · 10문항</p>
+    </div>
+    <div id="pilot"></div>
+
+    <div class="section">
+      <h2>PART 2. 관제 · Air Traffic Control</h2>
+      <p>업로드한 《관제에 대하여》 교범의 관제기관, 교신 예문 및 특별상황을 기반으로 출제 · 10문항</p>
+    </div>
+    <div id="atc"></div>
+
+    <div class="actions">
+      <button class="btn primary" type="submit" id="submit">답안 제출 및 채점</button>
+      <button class="btn secondary" type="button" onclick="resetQuiz()">다시 응시</button>
+    </div>
+  </form>
+
+  <div class="result" id="result" aria-live="polite"></div>
+
+  <footer>
+    교육·시뮬레이션 목적의 CBT입니다.
+    관제 파트는 제공된 교범의 설명과 예문을 토대로 구성했으며,
+    교범의 표현을 실제 항공교통업무의 보편적 표준으로 단정하지 않습니다.
+  </footer>
+</div>
+
+<script>
+const questions = [
+
+{part:"pilot",q:"1. 동일한 항공기에서 무게중심(CG)이 허용범위 안에서 후방으로 이동했을 때, 일반적으로 가장 타당한 설명은?",a:["수평꼬리날개의 하향력이 증가해 트림 항력이 반드시 증가한다.","종방향 정적 안정성이 감소하는 경향이 있고, 실속 후 회복 특성도 불리해질 수 있다.","날개 하중이 감소하므로 실속속도는 항상 크게 낮아진다.","방향 안정성만 변하며 종방향 안정성에는 영향이 없다."],c:1,e:"후방 CG는 일반적으로 종방향 정적 안정성을 감소시키고 실속 회복 여유를 줄일 수 있습니다. 실제 영향은 기종과 적재 상태에 따라 달라집니다."},
+
+{part:"pilot",q:"2. 일정한 무게와 구성에서 선회 경사각을 증가시켜 수평 선회를 유지한다. 가장 직접적으로 예상되는 변화는?",a:["하중계수가 증가하고 실속속도가 증가한다.","하중계수가 감소하고 실속속도가 감소한다.","하중계수는 일정하고 실속속도만 감소한다.","양력 요구량이 감소하므로 실속속도는 변하지 않는다."],c:0,e:"수평 선회에서는 양력의 수직 성분이 무게를 지탱해야 하므로 경사각이 커질수록 총 양력과 하중계수가 증가합니다. 실속속도는 하중계수의 제곱근에 비례해 증가합니다."},
+
+{part:"pilot",q:"3. 마하수와 진대기속도(TAS)의 관계를 가장 정확하게 설명한 것은?",a:["TAS는 마하수에 국소 음속을 곱한 값이다.","TAS는 마하수와 무관하며 정압만으로 결정된다.","동일 마하수에서는 온도와 관계없이 TAS가 항상 일정하다.","마하수는 지상속도를 음속으로 나눈 값이다."],c:0,e:"마하수는 항공기의 TAS를 해당 고도·온도에서의 국소 음속으로 나눈 값입니다. 따라서 TAS = Mach × 국소 음속입니다."},
+
+{part:"pilot",q:"4. 항공기가 계기비행 중 목적지의 기상 악화로 계획한 접근을 계속할 수 없다고 판단했다. 운항 의사결정의 가장 적절한 원칙은?",a:["접근을 시작했다면 착륙을 완료해야 한다.","연료가 남아 있으면 접근 최저치와 관계없이 계속한다.","접근 중단·복행 후 대체공항 또는 대기 등 승인된 계획을 재평가한다.","관제사가 착륙허가를 주면 기상 최저치 판단은 관제사 책임이다."],c:2,e:"착륙허가는 기상 최저치나 기장의 운항 판단을 대신하지 않습니다. 접근 안정성, 최저치, 연료 및 대체 계획을 종합해 안전한 선택을 해야 합니다."},
+
+{part:"pilot",q:"5. METAR에서 RVR가 보고되고 있다. RVR의 의미로 가장 정확한 것은?",a:["운항승무원이 조종석에서 체감하는 전체 시정","활주로 중심선을 따라 조종사가 활주로 표지·등화를 식별할 수 있는 거리의 평가값","공항 주변 수평 시정과 동일한 값","구름 밑면부터 지면까지의 수직거리"],c:1,e:"RVR은 활주로 가시거리로, 활주로를 따라 조종사가 활주로 표지 또는 등화를 볼 수 있는 범위를 평가한 값입니다."},
+
+{part:"pilot",q:"6. 비행계획상 순항고도와 실제 고도계 지시가 일치하지 않는다. 고도계 설정과 관련해 가장 먼저 확인할 사항은?",a:["항공기 외부 온도만 확인한다.","관제 주파수를 변경한다.","해당 단계·지역에 적용되는 기압 설정(QNH/QNE 등)과 고도계 설정 절차를 확인한다.","트랜스폰더 코드를 재설정하면 고도계가 자동 보정된다."],c:2,e:"고도계 지시는 설정된 기준 기압에 영향을 받습니다. 운항 단계와 지역 절차에 맞는 설정을 확인해야 하며, 세부 절차는 국가·공역·기종 규정을 따릅니다."},
+
+{part:"pilot",q:"7. 항공기가 같은 받음각을 유지하더라도 밀도고도가 증가하면 일반적으로 어떤 성능 변화가 나타나는가?",a:["엔진과 프로펠러 성능이 항상 향상된다.","양력 발생에 필요한 진대기속도와 이륙거리 등이 증가하는 경향이 있다.","실속속도는 모든 속도 기준에서 감소한다.","상승성능은 공기 밀도와 무관하다."],c:1,e:"밀도고도가 높으면 공기 밀도가 낮아져 날개·엔진·프로펠러 성능이 저하되는 경향이 있습니다. 이륙거리 증가와 상승성능 저하가 대표적입니다."},
+
+{part:"pilot",q:"8. IFR 비행에서 SID와 STAR에 대한 설명으로 가장 적절한 것은?",a:["SID는 도착절차, STAR는 출발절차다.","SID와 STAR는 모두 시계비행 전용 절차다.","SID는 표준 계기 출발절차, STAR는 표준 계기 도착절차다.","SID와 STAR는 관제기관과 무관하게 조종사가 임의로 변경할 수 있다."],c:2,e:"SID(Standard Instrument Departure)는 표준 계기 출발절차, STAR(Standard Terminal Arrival Route)는 표준 계기 도착절차입니다. 배정·변경은 허가와 적용 절차를 따라야 합니다."},
+
+{part:"pilot",q:"9. 항공기에서 결빙이 의심되고 성능 저하 징후가 나타난다. 가장 타당한 운항 판단은?",a:["결빙은 날개 표면에만 영향을 주므로 계속 상승한다.","기상 회피·고도 변경 등 승인된 절차를 검토하고 해당 기종 비정상 절차를 따른다.","속도를 줄이면 모든 결빙 위험이 제거된다.","자동조종장치를 켜면 결빙 감시가 불필요하다."],c:1,e:"결빙은 양력·항력·실속 특성 및 엔진·계기 등에 영향을 줄 수 있습니다. 회피와 기종별 절차를 우선하며 임의 조작으로 해결하려 해서는 안 됩니다."},
+
+{part:"pilot",q:"10. 항법에서 바람 삼각형(wind triangle)의 역할을 가장 정확하게 설명한 것은?",a:["기체의 자세와 고도만으로 지상속도를 계산한다.","항공기 속도 벡터와 바람 벡터를 합성해 지상속도 및 지상궤적을 구한다.","자기편차를 제거해 진북과 자북을 일치시킨다.","기압고도와 밀도고도의 차이를 계산한다."],c:1,e:"바람 삼각형은 항공기 공기속도 벡터와 바람 벡터의 관계를 이용해 지상속도와 지상궤적을 계산하는 기본 항법 개념입니다."},
+
+{part:"atc",q:"11. 교범의 관제기관 설명에 따르면, IFR 비행허가를 ACC에서 받아 트래픽에게 중계하는 관제소는?",a:["GND","TWR","DEL","DEP"],c:2,e:"교범은 DEL(Clearance Delivery)을 ACC에서 비행허가를 받아 허가를 받고자 하는 트래픽에게 중계하는 관제소로 설명합니다."},
+
+{part:"atc",q:"12. 교범의 역할 구분에 비추어, 지상에서 Pushback 또는 Taxi를 하려는 트래픽을 주로 담당하는 관제소는?",a:["GND","CTR","APP","DEP"],c:0,e:"교범에서 GND는 DEL에서 비행허가를 받고 Pushback 또는 Taxi를 하려는 트래픽을 지시하는 관제소로 소개됩니다."},
+
+{part:"atc",q:"13. 교범의 관제기관 설명 중 DEP의 주된 업무로 가장 적절한 것은?",a:["고고도 항로 트래픽을 관제하고 APP로 이관한다.","TWR에서 이륙하는 트래픽에 SID 또는 Radar Vector를 지시한다.","착륙 후 게이트까지의 Taxi만 담당한다.","ACC 비행허가를 발급해 DEL에 전달한다."],c:1,e:"교범은 DEP가 TWR에서 이륙하는 트래픽에 SID 절차 또는 Radar Vector 지시를 하는 관제소라고 설명합니다."},
+
+{part:"atc",q:"14. 교범에서 CTR의 역할을 가장 잘 요약한 것은?",a:["공항 지상 이동만 통제한다.","장주비행만 전담한다.","고고도 트래픽을 관제하고 적절한 고도로 하강시켜 APP에 이관한다.","IFR 허가를 조종사 대신 요청한다."],c:2,e:"교범의 CTR 설명은 고고도 트래픽 관제, 다른 CTR 또는 DEP에서 오는 트래픽 관제, 적절한 고도로 하강시켜 APP에 이관하는 업무를 포함합니다."},
+
+{part:"atc",q:"15. 관제사가 'Hold of FIX ABC, as published'라고 지시했다. 교범에 따른 조종사의 가장 적절한 응답은?",a:["'Unable, direct to destination'이라고 말하고 임의로 항로를 변경한다.","'Roger, Hold of ABC, as published'와 같이 지시를 복창한다.","'Cleared to land'라고 복창한다.","'Taxi to gate via taxiway'라고 응답한다."],c:1,e:"교범은 해당 지시를 받은 뒤 'Roger, Hold of (FIX), as published' 형식으로 복창하는 예문을 제시합니다."},
+
+{part:"atc",q:"16. 관제사가 'offset 5 NM right of track'이라고 지시했다. 교범의 설명에 부합하는 해석은?",a:["현재 항로 중심선에서 왼쪽 5 NM로 이동한다.","현재 항로 중심선에서 오른쪽 5 NM 떨어져 운항하도록 지시한다.","활주로 중심선에서 오른쪽 5 NM로 선회한다.","5분간 우선 대기하라는 지시다."],c:1,e:"교범에서 Offset은 정상 항로에서 지정 거리만큼 떨어져 운항하는 기법으로 설명되며, right of track은 항로 오른쪽을 뜻합니다."},
+
+{part:"atc",q:"17. 교범의 특수 지상활주 예문에서 출발 항공기에게 'Taxi down runway 33, without delay, report when ready for departure'라고 지시했다. 보고 시점은?",a:["활주로 진입 직전","활주로 끝까지 이동해 이륙 준비가 완료되었을 때","이륙 직후","주기장에 도착했을 때"],c:1,e:"교범은 출발 항공기가 활주로 끝까지 이동한 뒤 이륙 준비가 완료되면 보고하도록 예문을 제시합니다."},
+
+{part:"atc",q:"18. 교범의 Circling 예문에서 관제사가 'Entering Downwind, report Base'라고 지시했다. 조종사가 수행해야 할 보고는?",a:["Downwind 진입 시 보고하고 Base 진입 전에 다시 보고한다.","Final Approach FIX 통과 즉시 착륙 완료를 보고한다.","활주로를 이탈한 뒤 Base 진입을 보고한다.","관제사에게 별도 보고하지 않는다."],c:0,e:"교범의 문구는 Downwind에 진입하고 Base에 진입하기 전에 보고하도록 요구합니다. 교범의 Circling 예문 흐름을 이해해야 합니다."},
+
+{part:"atc",q:"19. 교범의 VFR 장주비행 예문에서 'Cleared to pattern ... via left traffic ... runway 27, Squawk 4621'을 받았다. 복창에 포함되어야 할 핵심 정보 조합은?",a:["도착공항, STAR, 순항고도, QNH","장주 허가, 장주 방향, 활주로 번호, Squawk 코드","Taxi 경로, 게이트 번호, 엔진 정지","Offset 거리, FIX, Holding 방향"],c:1,e:"교범의 장주비행 예문은 공항, 장주 방향, close traffic pattern, 활주로 번호 및 Squawk 코드를 포함합니다."},
+
+{part:"atc",q:"20. 교범의 텍스트 관제 약어 표에서 R/V와 R/B의 의미를 올바르게 연결한 것은?",a:["R/V = Read back, R/B = Radar Vector","R/V = Radar Vector, R/B = Read back","R/V = Runway Visual, R/B = Radio Beacon","R/V = Route Verification, R/B = Report Base"],c:1,e:"교범의 약어 표에서 R/V는 Radar Vector(레이더 벡터), R/B는 Read back(복창)으로 제시됩니다."}
+
+];
+
+const pilot=document.getElementById('pilot');
+const atc=document.getElementById('atc');
+
+questions.forEach((q,i)=>{
+ const root=q.part==="pilot"?pilot:atc;
+ const box=document.createElement('section');
+ box.className='question';
+ box.id='q'+i;
+
+ box.innerHTML=`
+ <div class="qhead">
+   <span>${q.part==="pilot"?"FLIGHT OPERATIONS":"AIR TRAFFIC CONTROL"}</span>
+   <span>QUESTION ${i+1} / 20 · 5점</span>
+ </div>
+ <div class="qtext">${q.q}</div>
+ <div class="choices">
+ ${q.a.map((v,j)=>`
+   <label class="choice">
+     <input type="radio" name="q${i}" value="${j}">
+     <span>${"①②③④"[j]} ${v}</span>
+   </label>
+ `).join('')}
+ </div>
+ <div class="explain"></div>
+ `;
+ root.appendChild(box);
+});
+
+const form=document.getElementById('quiz');
+
+form.addEventListener('submit',e=>{
+ e.preventDefault();
+
+ if(form.classList.contains('submitted'))return;
+
+ let score=0;
+ let answered=0;
+ let pilotScore=0;
+ let atcScore=0;
+
+ questions.forEach((q,i)=>{
+  const box=document.getElementById('q'+i);
+  const selected=form.querySelector(`input[name="q${i}"]:checked`);
+  const exp=box.querySelector('.explain');
+
+  if(selected){
+   answered++;
+   if(Number(selected.value)===q.c){
+    score+=5;
+    if(q.part==="pilot")pilotScore+=5;
+    else atcScore+=5;
+   }
+  }
+
+  box.querySelectorAll('.choice').forEach((el,j)=>{
+   el.classList.remove('correct','wrong');
+
+   if(j===q.c)el.classList.add('correct');
+
+   if(selected&&j===Number(selected.value)&&j!==q.c){
+    el.classList.add('wrong');
+   }
+  });
+
+  exp.innerHTML=`
+   <b>${selected&&Number(selected.value)===q.c?'정답':'오답'} · 정답 ${"①②③④"[q.c]}</b>
+   <br>${q.e}
+  `;
+ });
+
+ form.classList.add('submitted');
+
+ const r=document.getElementById('result');
+ r.className='result show';
+
+ r.innerHTML=`
+ <div class="tag">시험 결과</div>
+ <div class="score">${score} / 100점</div>
+ <p>응답 문항: ${answered} / 20</p>
+ <p>
+  <b>운항:</b> ${pilotScore} / 50점
+  &nbsp;
+  <b>관제:</b> ${atcScore} / 50점
+ </p>
+ <small>
+  ${score>=90?'우수':score>=70?'양호':score>=60?'보통':'복습 필요'}
+  · 정답과 해설이 각 문항 아래에 공개되었습니다.
+ </small>
+ `;
+
+ document.getElementById('submit').disabled=true;
+
+ r.scrollIntoView({
+  behavior:'smooth',
+  block:'center'
+ });
+});
+
+function resetQuiz(){
+ if(confirm('모든 답안을 초기화하고 다시 응시할까요?')){
+  location.reload();
+ }
+}
+</script>
+</body>
+</html>
